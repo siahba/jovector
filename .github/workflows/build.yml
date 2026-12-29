@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   windows:
     runs-on: windows-latest
@@ -36,3 +38,16 @@ jobs:
           name: JoVector-windows
           path: out/*
           retention-days: 30
+      - name: Version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Get-Content app/src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          "v=$v" >> $env:GITHUB_OUTPUT
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.v }}
+          name: JoVector ${{ steps.ver.outputs.v }}
+          body: Windows installer (setup) and portable exe.
+          files: out/*
+          make_latest: true
